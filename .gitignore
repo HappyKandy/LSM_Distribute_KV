@@ -1,0 +1,13 @@
+# Build and IDE output
+/build/
+/build-*/
+/out/
+.vs/
+
+# Local test data
+/data/
+/testdata/
+
+# Local tooling
+/.cache/
+/.codex/
