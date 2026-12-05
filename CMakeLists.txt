@@ -17,7 +17,15 @@ add_library(minikv
   src/engine/crc32c.cpp
   src/engine/wal.cpp
   src/engine/write_batch.cpp
+  src/engine/filename.cpp
+  src/engine/table.cpp
+  src/engine/version_edit.cpp
+  src/engine/compaction.cpp
+  src/engine/db_impl.cpp
 )
+
+find_package(Threads REQUIRED)
+target_link_libraries(minikv PUBLIC Threads::Threads)
 
 target_include_directories(minikv
   PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -28,10 +36,33 @@ add_executable(minikv_wal_dump tools/minikv_wal_dump.cpp)
 target_link_libraries(minikv_wal_dump PRIVATE minikv)
 target_include_directories(minikv_wal_dump PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
+add_executable(minikv_cli tools/minikv_cli.cpp)
+target_link_libraries(minikv_cli PRIVATE minikv)
+
+add_executable(minikv_bench bench/minikv_bench.cpp)
+target_link_libraries(minikv_bench PRIVATE minikv)
+target_include_directories(minikv_bench PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
 include(CTest)
 
 if(BUILD_TESTING)
-  foreach(test_name IN ITEMS test_skiplist test_memtable test_wal test_wal_dump)
+  set(engine_tests
+    test_skiplist
+    test_memtable
+    test_wal
+    test_wal_dump
+    test_db
+    test_sstable
+    test_flush
+    test_compaction
+    test_engine_e2e
+    test_concurrent
+    test_crash_recovery
+  )
+  foreach(test_name IN LISTS engine_tests)
     add_executable(${test_name} tests/engine/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE minikv)
     target_include_directories(${test_name} PRIVATE
