@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <cassert>
+#include <cstdint>
 #include <cstdlib>
 
 namespace minikv {
@@ -65,7 +66,7 @@ class SkipList {
   Arena* const arena_;//指向外部Arena
   Node* const head_;//跳表的头节点
   std::atomic<int> max_height_;//当前实际使用的最大高度
-  unsigned int rnd_;//随机高度生成器的内部状态
+  std::uint32_t rnd_;//随机高度生成器的内部状态
 };
 
 template <typename Key, class Comparator>
@@ -115,26 +116,20 @@ inline SkipList<Key, Comparator>::SkipList(Comparator cmp, Arena* arena)
 //随机层数生成器
 template <typename Key, class Comparator>
 int SkipList<Key, Comparator>::RandomHeight() {
-  static const unsigned int kBranching = 4;//每次有大约1/4的概率增加一层。几何分布
+  static_assert(2 * (kMaxHeight - 1) <= 32, "height exceeds random bits");
+
+  // The odd step visits every 32-bit state. Mix the entire word before
+  // taking disjoint bit pairs, so each promotion has probability 1/4.
+  std::uint32_t bits = (rnd_ += 0x9e3779b9u);
+  bits = (bits ^ (bits >> 16)) * 0x85ebca6bu;
+  bits = (bits ^ (bits >> 13)) * 0xc2b2ae35u;
+  bits ^= bits >> 16;
+
   int height = 1;
-  while (height < kMaxHeight && (rnd_ = rnd_ * 214013u + 2531011u) % kBranching == 0) {
-    ++height;//线性同余伪随机数生成器（LCG）。
-  }//这里有个小巧思哈，就是这里不可能生成height>2的情况
-  //rnd_除以4余3，模4结果依次为：2->1->0->3->2->1->0->3...
-  //当余数为 0 后，下一次余数必定为 3！也就是说：它永远不可能连续两次满足增加高度的条件！
-  //一种可能的改法：取较高位置的比特
-  /*while (height < kMaxHeight) {
-        rnd_ = rnd_ * 214013u + 2531011u;
-
-        if (((rnd_ >> 16) % kBranching) != 0) {
-            break;
-        }
-
-        ++height;
-    }
-*/
-  assert(height > 0);
-  assert(height <= kMaxHeight);
+  while (height < kMaxHeight && (bits & 3u) == 0) {
+    ++height;
+    bits >>= 2;
+  }
   return height;
 }
 
