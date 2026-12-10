@@ -22,6 +22,9 @@ add_library(minikv
   src/engine/version_edit.cpp
   src/engine/compaction.cpp
   src/engine/db_impl.cpp
+  src/rpc/client.cpp
+  src/rpc/codec.cpp
+  src/rpc/server.cpp
 )
 
 find_package(Threads REQUIRED)
@@ -49,6 +52,16 @@ target_include_directories(minikv_bench PRIVATE
 include(CTest)
 
 if(BUILD_TESTING)
+  function(minikv_add_test test_name source)
+    add_executable(${test_name} ${source})
+    target_link_libraries(${test_name} PRIVATE minikv)
+    target_include_directories(${test_name} PRIVATE
+      ${CMAKE_CURRENT_SOURCE_DIR}
+      ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    add_test(NAME ${test_name} COMMAND ${test_name})
+  endfunction()
+
   set(engine_tests
     test_skiplist
     test_memtable
@@ -63,12 +76,7 @@ if(BUILD_TESTING)
     test_crash_recovery
   )
   foreach(test_name IN LISTS engine_tests)
-    add_executable(${test_name} tests/engine/${test_name}.cpp)
-    target_link_libraries(${test_name} PRIVATE minikv)
-    target_include_directories(${test_name} PRIVATE
-      ${CMAKE_CURRENT_SOURCE_DIR}
-      ${CMAKE_CURRENT_SOURCE_DIR}/src
-    )
-    add_test(NAME ${test_name} COMMAND ${test_name})
+    minikv_add_test(${test_name} tests/engine/${test_name}.cpp)
   endforeach()
+  minikv_add_test(test_rpc tests/rpc/test_rpc.cpp)
 endif()
