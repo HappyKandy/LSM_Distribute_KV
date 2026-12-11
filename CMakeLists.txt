@@ -25,6 +25,10 @@ add_library(minikv
   src/rpc/client.cpp
   src/rpc/codec.cpp
   src/rpc/server.cpp
+  src/raft/node.cpp
+  src/raft/state_machine.cpp
+  src/raft/storage.cpp
+  src/raft/tcp_transport.cpp
 )
 
 find_package(Threads REQUIRED)
@@ -79,4 +83,10 @@ if(BUILD_TESTING)
     minikv_add_test(${test_name} tests/engine/${test_name}.cpp)
   endforeach()
   minikv_add_test(test_rpc tests/rpc/test_rpc.cpp)
+  minikv_add_test(test_raft_election tests/raft/test_raft_election.cpp)
+  minikv_add_test(test_raft_replicate tests/raft/test_raft_replicate.cpp)
+  minikv_add_test(test_raft_persist tests/raft/test_raft_persist.cpp)
+  minikv_add_test(test_raft_tcp tests/raft/test_raft_tcp.cpp)
+  minikv_add_test(test_raft_snapshot tests/raft/test_raft_snapshot.cpp)
+  minikv_add_test(test_raft_membership tests/raft/test_raft_membership.cpp)
 endif()

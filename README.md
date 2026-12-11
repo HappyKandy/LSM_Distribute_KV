@@ -1,6 +1,6 @@
 # MiniKV
 
-MiniKV 是一个用 C++17 实现的键值存储练习项目。当前版本提供可嵌入的单机 LSM 引擎、本地命令行工具和 TCP RPC 通信层。
+MiniKV 是一个用 C++17 实现的键值存储练习项目。当前版本提供可嵌入的单机 LSM 引擎、本地命令行工具、TCP RPC 通信层和 Raft 复制。
 
 ## 当前功能
 
@@ -43,6 +43,19 @@ cmake --build build --parallel
 ```bash
 (cd build && ctest -R '^test_rpc$' -V)
 ```
+
+## Raft 复制
+
+`src/raft/` 提供 Leader 选举、心跳、日志复制和多数派提交。已提交的 KV 命令由状态机应用到本地 LSM。Raft 支持持久化、快照恢复、落后副本追赶和 Joint Consensus 成员变更。
+
+`MemoryTransport` 适合用逻辑时钟验证协议。`TcpRaftTransport` 复用上一阶段的 RPC 层，`test_raft_tcp` 会在本机回环地址启动三个 Raft 节点，验证选举、复制和快照追赶。运行：
+
+```bash
+(cd build && ctest -R '^test_raft_' --output-on-failure)
+(cd build && ctest -R '^test_raft_tcp$' -V)
+```
+
+当前通过测试驱动三节点。独立节点入口、远程 KV 和分片服务将在下一阶段接入。
 
 ## WAL 查看与基准测试
 
