@@ -29,6 +29,9 @@ add_library(minikv
   src/raft/state_machine.cpp
   src/raft/storage.cpp
   src/raft/tcp_transport.cpp
+  src/cluster/shard_cluster.cpp
+  src/cluster/cluster_client.cpp
+  src/cluster/kv_rpc.cpp
 )
 
 find_package(Threads REQUIRED)
@@ -49,6 +52,19 @@ target_link_libraries(minikv_cli PRIVATE minikv)
 add_executable(minikv_bench bench/minikv_bench.cpp)
 target_link_libraries(minikv_bench PRIVATE minikv)
 target_include_directories(minikv_bench PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+foreach(tool IN ITEMS minikv_cluster_cli minikv_server minikv_node minikv_remote_cli)
+  add_executable(${tool} tools/${tool}.cpp)
+  target_link_libraries(${tool} PRIVATE minikv)
+  target_include_directories(${tool} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+endforeach()
+
+add_executable(minikv_cluster_bench bench/minikv_cluster_bench.cpp)
+target_link_libraries(minikv_cluster_bench PRIVATE minikv)
+target_include_directories(minikv_cluster_bench PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
@@ -89,4 +105,9 @@ if(BUILD_TESTING)
   minikv_add_test(test_raft_tcp tests/raft/test_raft_tcp.cpp)
   minikv_add_test(test_raft_snapshot tests/raft/test_raft_snapshot.cpp)
   minikv_add_test(test_raft_membership tests/raft/test_raft_membership.cpp)
+  minikv_add_test(test_cluster_client tests/cluster/test_cluster_client.cpp)
+  minikv_add_test(test_cluster_e2e tests/cluster/test_cluster_e2e.cpp)
+  minikv_add_test(test_cluster_rpc tests/cluster/test_cluster_rpc.cpp)
+  minikv_add_test(test_failover tests/cluster/test_failover.cpp)
+  minikv_add_test(test_shard tests/cluster/test_shard.cpp)
 endif()
